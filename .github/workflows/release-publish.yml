@@ -4,10 +4,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Versione (es. 0.2.0)"
-        required: true
 
 jobs:
   release:
@@ -17,21 +13,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Installa uv
         uses: astral-sh/setup-uv@v4
 
-      - name: Imposta versione (workflow_dispatch)
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          VERSION="${{ inputs.version }}"
-          sed -i "s/^version = \".*\"/version = \"$VERSION\"/" pyproject.toml
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
-
-      - name: Imposta versione (push)
-        if: github.event_name == 'push'
+      - name: Leggi versione
         run: |
           VERSION=$(grep -Po '(?<=^version = ")[^"]*' pyproject.toml)
           echo "VERSION=$VERSION" >> $GITHUB_ENV
@@ -53,19 +39,4 @@ jobs:
               --title "v${{ env.VERSION }}" \
               --notes "Release v${{ env.VERSION }}" \
               dist/*
-          fi
-
-      - name: Commit versione e tag (solo workflow_dispatch)
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-          git add pyproject.toml
-          if git diff --cached --quiet; then
-            echo "Nessuna modifica da committare"
-          else
-            git commit -m "Release v${{ env.VERSION }}"
-            git tag "v${{ env.VERSION }}"
-            git push origin ${{ github.ref_name }}
-            git push origin "v${{ env.VERSION }}"
           fi
