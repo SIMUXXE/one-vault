@@ -1,0 +1,47 @@
+name: Release - Build & Publish to GitHub Packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versione (es. 0.2.0)"
+        required: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installa uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Imposta versione in pyproject.toml
+        run: |
+          sed -i 's/^version = ".*"/version = "${{ inputs.version }}"/' pyproject.toml
+
+      - name: Esegui test
+        run: uv run pytest
+
+      - name: Build pacchetto
+        run: uv build
+
+      - name: Publish su GitHub Packages
+        run: |
+          uv publish \
+            --publish-url https://uploads.packages.github.com/ \
+            --token ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit versione e crea tag
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add pyproject.toml
+          git commit -m "Release v${{ inputs.version }}"
+          git tag "v${{ inputs.version }}"
+          git push origin main
+          git push origin "v${{ inputs.version }}"
