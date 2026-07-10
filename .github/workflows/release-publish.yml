@@ -1,4 +1,4 @@
-name: Release - Build & Publish to GitHub Packages
+name: Release - Build & Publish
 
 on:
   workflow_dispatch:
@@ -8,11 +8,10 @@ on:
         required: true
 
 jobs:
-  publish:
+  release:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      packages: write
 
     steps:
       - uses: actions/checkout@v4
@@ -30,13 +29,16 @@ jobs:
       - name: Build pacchetto
         run: uv build
 
-      - name: Publish su GitHub Packages
+      - name: Crea GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          uv publish \
-            --publish-url https://uploads.packages.github.com/ \
-            --token ${{ secrets.GITHUB_TOKEN }}
+          gh release create "v${{ inputs.version }}" \
+            --title "v${{ inputs.version }}" \
+            --notes "Release v${{ inputs.version }}" \
+            dist/*
 
-      - name: Commit versione e crea tag
+      - name: Commit versione e tag
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
