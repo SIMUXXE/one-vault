@@ -1,6 +1,6 @@
 [project]
 name = "one-vault"
-version = "0.1.0"
+version = "1.0.0"
 description = "Libreria per la gestione centralizzata di configurazioni di connessione a database SQL Server multi-organizzazione"
 readme = "README.md"
 authors = [
